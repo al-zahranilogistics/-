@@ -136,6 +136,13 @@
             text-align: center;
         }
 
+        .success-text {
+            color: #4ade80;
+            font-size: 0.8rem;
+            margin-top: 0.5rem;
+            text-align: center;
+        }
+
         .dashboard {
             display: none;
         }
@@ -187,6 +194,14 @@
 
         .logout-btn {
             background: #ef4444;
+            width: auto;
+            padding: 0.4rem 1rem;
+            margin: 0;
+            font-size: 0.8rem;
+        }
+
+        .change-pwd-btn {
+            background: #f59e0b;
             width: auto;
             padding: 0.4rem 1rem;
             margin: 0;
@@ -317,6 +332,43 @@
             color: #fca5a5;
         }
 
+        .pending-badge {
+            background: #f59e0b;
+            color: #000;
+            padding: 0.2rem 0.5rem;
+            border-radius: 1rem;
+            font-size: 0.7rem;
+        }
+
+        .approved-badge {
+            background: #10b981;
+            padding: 0.2rem 0.5rem;
+            border-radius: 1rem;
+            font-size: 0.7rem;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: #11161f;
+            padding: 2rem;
+            border-radius: 1.5rem;
+            width: 90%;
+            max-width: 400px;
+            border: 1px solid #3b82f6;
+        }
+
         @media (max-width: 600px) {
             .navbar {
                 flex-direction: column;
@@ -358,7 +410,7 @@
         <button id="loginBtn">تسجيل الدخول</button>
         <div class="error-text" id="loginError"></div>
         <div style="text-align:center; margin-top:0.8rem;">
-            <button id="showRegisterBtn" style="background:#2d3748;">إنشاء حساب جديد</button>
+            <button id="showRegisterBtn" style="background:#2d3748;">إنشاء حساب جديد (طلب موافقة)</button>
         </div>
     </div>
 </div>
@@ -366,22 +418,36 @@
 <!-- Register Section -->
 <div id="registerSection" class="login-container" style="display:none;">
     <div class="login-card">
-        <h3 style="text-align:center;" id="registerTitle">إنشاء حساب جديد</h3>
+        <h3 style="text-align:center;" id="registerTitle">طلب حساب جديد</h3>
         <div class="input-group">
             <input type="text" id="regUsername" placeholder="اسم المستخدم">
         </div>
         <div class="input-group">
             <input type="password" id="regPassword" placeholder="كلمة المرور">
         </div>
-        <div class="input-group">
-            <select id="regRole">
-                <option value="employee">موظف</option>
-                <option value="admin">مدير</option>
-            </select>
-        </div>
-        <button id="registerConfirmBtn">تسجيل</button>
+        <button id="registerConfirmBtn">تقديم طلب</button>
         <button id="backToLoginBtn" style="background:#4b5563;">عودة لتسجيل الدخول</button>
         <div class="error-text" id="regError"></div>
+        <div class="success-text" id="regSuccess"></div>
+    </div>
+</div>
+
+<!-- Change Password Modal -->
+<div id="changePwdModal" class="modal">
+    <div class="modal-content">
+        <h3 id="modalTitle" style="margin-bottom:1rem; text-align:center;">تغيير كلمة المرور</h3>
+        <div class="input-group">
+            <input type="password" id="oldPassword" placeholder="كلمة المرور القديمة">
+        </div>
+        <div class="input-group">
+            <input type="password" id="newPassword" placeholder="كلمة المرور الجديدة">
+        </div>
+        <div class="input-group">
+            <input type="password" id="confirmPassword" placeholder="تأكيد كلمة المرور الجديدة">
+        </div>
+        <button id="confirmChangePwd">تغيير</button>
+        <button id="closeModalBtn" style="background:#4b5563;">إلغاء</button>
+        <div id="pwdError" class="error-text"></div>
     </div>
 </div>
 
@@ -392,19 +458,19 @@
         <div class="user-info">
             <span id="userDisplayName" class="badge"></span>
             <span id="userRoleBadge" class="badge"></span>
+            <button id="changePwdBtn" class="change-pwd-btn"><i class="fas fa-key"></i> <span id="changePwdText">تغيير كلمة المرور</span></button>
             <button id="langToggleBtn" class="lang-btn"><i class="fas fa-language"></i> English</button>
             <button id="logoutBtnMain" class="logout-btn"><i class="fas fa-sign-out-alt"></i> <span id="logoutText">خروج</span></button>
         </div>
     </div>
     <div class="container">
-        <!-- Friday Closed Message -->
         <div id="fridayMessage" class="closed-day" style="display:none;">
             <i class="fas fa-calendar-times"></i> <span id="closedMsg">⚠️ النظام مغلق يوم الجمعة ⚠️</span>
         </div>
 
         <!-- Admin Panel -->
         <div id="adminPanel" style="display:none;">
-            <div class="cards-grid" id="statsCards">
+            <div class="cards-grid">
                 <div class="card"><h3 id="stat1Title">📅 عمليات اليوم</h3><div class="value" id="totalToday">0</div></div>
                 <div class="card"><h3 id="stat2Title">✅ حضور</h3><div class="value" id="checkinsToday">0</div></div>
                 <div class="card"><h3 id="stat3Title">🚪 انصراف</h3><div class="value" id="checkoutsToday">0</div></div>
@@ -413,16 +479,19 @@
             <div style="background:#11161f; border-radius:1.2rem; padding:1rem; margin-bottom:1.5rem;">
                 <canvas id="weeklyChart" style="max-height:250px; width:100%"></canvas>
             </div>
+            <div class="section-title" id="pendingTitle"><i class="fas fa-user-clock"></i> طلبات الموافقة</div>
+            <div id="pendingRequestsList" style="background:#0f172a; border-radius:1rem; padding:1rem; margin-bottom:1.5rem;"></div>
             <div class="section-title" id="addEmpTitle"><i class="fas fa-user-plus"></i> إضافة موظف جديد</div>
             <div class="form-row">
                 <input type="text" id="newEmpUsername" placeholder="اسم المستخدم">
                 <input type="password" id="newEmpPass" placeholder="كلمة السر">
                 <select id="newEmpRoleSelect">
                     <option value="employee">موظف</option>
-                    <option value="admin">مدير</option>
                 </select>
                 <button id="addEmployeeBtn"><i class="fas fa-plus"></i> <span id="addBtnText">إضافة</span></button>
             </div>
+            <div class="section-title" id="usersListTitle"><i class="fas fa-users"></i> قائمة المستخدمين</div>
+            <div id="usersList" style="background:#0f172a; border-radius:1rem; padding:1rem; overflow-x:auto;"></div>
         </div>
 
         <!-- Attendance Recording -->
@@ -445,7 +514,7 @@
         <div style="overflow-x:auto;">
             <table id="attTable">
                 <thead>
-                    <tr id="tableHeader">
+                    <tr>
                         <th id="thUsername">اسم المستخدم</th>
                         <th id="thType">النوع</th>
                         <th id="thDate">التاريخ</th>
@@ -462,7 +531,6 @@
 </div>
 
 <script>
-    // Firebase Config
     const firebaseConfig = {
         apiKey: "AIzaSyAZVrBAdFkwUU2mGWf19ktA0kpxNk1sYkg",
         authDomain: "al-zahranilogistics-d6919.firebaseapp.com",
@@ -479,6 +547,8 @@
     let chartInstance = null;
     let currentLang = 'ar';
 
+    const HIDDEN_ADMIN = "هوندا";
+
     const translations = {
         ar: {
             systemName: "الزهراني للحضور", logout: "خروج", checkIn: "حضور", checkOut: "انصراف",
@@ -486,8 +556,10 @@
             attendanceTitle: "تسجيل الحضور والانصراف", reportsTitle: "التقارير",
             stat1: "📅 عمليات اليوم", stat2: "✅ حضور", stat3: "🚪 انصراف", stat4: "👥 الموظفين",
             thUsername: "اسم المستخدم", thType: "النوع", thDate: "التاريخ", thTime: "الوقت", thImage: "الصورة",
-            loginTitle: "الزهراني للوجستيات", registerTitle: "إنشاء حساب جديد",
-            closedMsg: "⚠️ النظام مغلق يوم الجمعة ⚠️", successIn: "✅ تم تسجيل الحضور", successOut: "✅ تم تسجيل الانصراف"
+            loginTitle: "الزهراني للوجستيات", registerTitle: "طلب حساب جديد",
+            closedMsg: "⚠️ النظام مغلق يوم الجمعة ⚠️", successIn: "✅ تم تسجيل الحضور", successOut: "✅ تم تسجيل الانصراف",
+            pendingTitle: "📋 طلبات الموافقة", usersListTitle: "👥 قائمة المستخدمين", changePwdText: "تغيير كلمة المرور",
+            modalTitle: "تغيير كلمة المرور", pending: "قيد الانتظار", approved: "موافق عليه", approve: "موافقة", reject: "رفض"
         },
         en: {
             systemName: "Al-Zahrani Attendance", logout: "Logout", checkIn: "Check In", checkOut: "Check Out",
@@ -495,8 +567,10 @@
             attendanceTitle: "Record Attendance", reportsTitle: "Reports",
             stat1: "📅 Today's Ops", stat2: "✅ Check In", stat3: "🚪 Check Out", stat4: "👥 Employees",
             thUsername: "Username", thType: "Type", thDate: "Date", thTime: "Time", thImage: "Image",
-            loginTitle: "Al-Zahrani Logistics", registerTitle: "Create New Account",
-            closedMsg: "⚠️ System Closed on Friday ⚠️", successIn: "✅ Check-in recorded", successOut: "✅ Check-out recorded"
+            loginTitle: "Al-Zahrani Logistics", registerTitle: "Request New Account",
+            closedMsg: "⚠️ System Closed on Friday ⚠️", successIn: "✅ Check-in recorded", successOut: "✅ Check-out recorded",
+            pendingTitle: "📋 Pending Requests", usersListTitle: "👥 Users List", changePwdText: "Change Password",
+            modalTitle: "Change Password", pending: "Pending", approved: "Approved", approve: "Approve", reject: "Reject"
         }
     };
 
@@ -524,6 +598,10 @@
         document.getElementById("loginTitle").innerText = t.loginTitle;
         document.getElementById("registerTitle").innerText = t.registerTitle;
         document.getElementById("closedMsg").innerText = t.closedMsg;
+        document.getElementById("pendingTitle").innerHTML = `<i class="fas fa-user-clock"></i> ${t.pendingTitle}`;
+        document.getElementById("usersListTitle").innerHTML = `<i class="fas fa-users"></i> ${t.usersListTitle}`;
+        document.getElementById("changePwdText").innerText = t.changePwdText;
+        document.getElementById("modalTitle").innerText = t.modalTitle;
         
         if(currentLang === 'en') {
             document.body.classList.add('english');
@@ -536,8 +614,7 @@
     }
 
     function isFriday() {
-        const today = new Date();
-        return today.getDay() === 5; // Friday is 5 in JS (Sunday=0, Monday=1, ..., Friday=5)
+        return new Date().getDay() === 5;
     }
 
     async function uploadImage(file) {
@@ -551,50 +628,32 @@
 
     async function recordAttendance(type) {
         if (!currentUser) return;
-        
-        // Check if today is Friday
         if (isFriday()) {
-            const msg = currentLang === 'ar' ? "❌ لا يمكن تسجيل الحضور أو الانصراف يوم الجمعة" : "❌ Cannot record attendance on Friday";
-            attMsg.innerHTML = msg;
-            setTimeout(() => { attMsg.innerHTML = ""; }, 3000);
+            attMsg.innerHTML = currentLang === 'ar' ? "❌ لا يمكن التسجيل يوم الجمعة" : "❌ Cannot record on Friday";
+            setTimeout(() => attMsg.innerHTML = "", 3000);
             return;
         }
-        
         const now = new Date();
         const timeStr = now.toLocaleTimeString(currentLang === 'ar' ? 'ar-EG' : 'en-US');
         const dateStr = now.toISOString().slice(0,10);
-        const t = translations[currentLang];
-        
-        let msg = type === 'in' ? t.successIn : t.successOut;
         
         let imageUrl = "";
         const fileInput = document.getElementById('attendanceImage');
-        const file = fileInput.files[0];
-        
-        if (file) {
+        if (fileInput.files[0]) {
             try {
-                imageUrl = await uploadImage(file);
-            } catch(e) {
-                attMsg.innerHTML = "Image upload error";
-                return;
-            }
+                imageUrl = await uploadImage(fileInput.files[0]);
+            } catch(e) { attMsg.innerHTML = "Error uploading image"; return; }
         } else {
             imageUrl = "https://via.placeholder.com/50?text=NoImg";
         }
         
         await db.collection("attendance").add({
-            username: currentUsername,
-            email: currentUser.email,
-            type: type,
-            date: dateStr,
-            time: timeStr,
-            image: imageUrl,
-            timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            username: currentUsername, email: currentUser.email, type: type,
+            date: dateStr, time: timeStr, image: imageUrl, timestamp: firebase.firestore.FieldValue.serverTimestamp()
         });
         fileInput.value = '';
-        attMsg.innerHTML = msg;
-        setTimeout(() => { attMsg.innerHTML = ""; }, 3000);
-        
+        attMsg.innerHTML = translations[currentLang][type === 'in' ? 'successIn' : 'successOut'];
+        setTimeout(() => attMsg.innerHTML = "", 3000);
         if (currentRole === 'admin') await fetchStatsAndReports();
         else await loadEmployeeData();
         await applyFiltersAndRender();
@@ -605,70 +664,118 @@
         if (from) q = q.where("date", ">=", from);
         if (to) q = q.where("date", "<=", to);
         const snap = await q.get();
-        return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        return snap.docs.map(d => d.data());
     }
     
     async function fetchEmployeeReports() {
         const snap = await db.collection("attendance").where("username", "==", currentUsername).orderBy("timestamp", "desc").get();
-        return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        return snap.docs.map(d => d.data());
     }
     
     async function renderTable(records) {
+        const t = translations[currentLang];
         if (!records.length) {
-            attTableBody.innerHTML = `<tr><td colspan="5">${currentLang === 'ar' ? 'لا توجد سجلات' : 'No records'}</td></tr>`;
+            attTableBody.innerHTML = `<tr><td colspan="5">${t.pending === 'قيد الانتظار' ? 'لا توجد سجلات' : 'No records'}</td></tr>`;
             return;
         }
-        let html = '';
-        records.forEach(r => {
-            html += `<tr>
-                        <td>${r.username || r.email}</td>
-                        <td>${r.type === 'in' ? (currentLang === 'ar' ? 'حضور ✅' : 'Check-in ✅') : (currentLang === 'ar' ? 'انصراف 🚪' : 'Check-out 🚪')}</td>
-                        <td>${r.date}</td>
-                        <td>${r.time}</td>
-                        <td><img src="${r.image}" class="att-img" onclick="window.open('${r.image}','_blank')"></td>
-                    </tr>`;
-        });
-        attTableBody.innerHTML = html;
+        attTableBody.innerHTML = records.map(r => `
+            <tr>
+                <td>${r.username}</td>
+                <td>${r.type === 'in' ? (currentLang === 'ar' ? 'حضور ✅' : 'Check-in ✅') : (currentLang === 'ar' ? 'انصراف 🚪' : 'Check-out 🚪')}</td>
+                <td>${r.date}</td>
+                <td>${r.time}</td>
+                <td><img src="${r.image}" class="att-img" onclick="window.open('${r.image}','_blank')"></td>
+            </tr>
+        `).join('');
     }
     
     async function fetchStatsAndReports() {
         if (currentRole !== 'admin') return;
         const today = new Date().toISOString().slice(0,10);
         const todaySnap = await db.collection("attendance").where("date", "==", today).get();
-        const totalToday = todaySnap.size;
         let ins = 0, outs = 0;
         todaySnap.forEach(d => { if(d.data().type === 'in') ins++; else outs++; });
-        document.getElementById('totalToday').innerText = totalToday;
+        document.getElementById('totalToday').innerText = todaySnap.size;
         document.getElementById('checkinsToday').innerText = ins;
         document.getElementById('checkoutsToday').innerText = outs;
         
-        const usersSnap = await db.collection("users").get();
+        const usersSnap = await db.collection("users").where("approved", "==", true).get();
         document.getElementById('totalEmployees').innerText = usersSnap.size;
         
         const last7 = [];
-        for(let i=6; i>=0; i--) {
-            let d = new Date(); d.setDate(d.getDate()-i);
-            last7.push(d.toISOString().slice(0,10));
-        }
+        for(let i=6; i>=0; i--) { let d = new Date(); d.setDate(d.getDate()-i); last7.push(d.toISOString().slice(0,10)); }
         const counts = [];
-        for(let day of last7) {
-            const snap = await db.collection("attendance").where("date", "==", day).get();
-            counts.push(snap.size);
-        }
+        for(let day of last7) { const snap = await db.collection("attendance").where("date", "==", day).get(); counts.push(snap.size); }
         if(chartInstance) chartInstance.destroy();
-        const ctx = document.getElementById('weeklyChart').getContext('2d');
-        chartInstance = new Chart(ctx, {
-            type: 'line',
-            data: { labels: last7, datasets: [{ label: currentLang === 'ar' ? 'عدد العمليات' : 'Operations', data: counts, borderColor: '#3b82f6', tension: 0.3 }] },
-            options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { labels: { color: '#cbd5e1' } } } }
+        chartInstance = new Chart(document.getElementById('weeklyChart'), {
+            type: 'line', data: { labels: last7, datasets: [{ label: currentLang === 'ar' ? 'العمليات' : 'Operations', data: counts, borderColor: '#3b82f6' }] },
+            options: { responsive: true, maintainAspectRatio: true }
         });
     }
     
+    async function loadPendingRequests() {
+        if (currentRole !== 'admin') return;
+        const pendingSnap = await db.collection("users").where("approved", "==", false).get();
+        const t = translations[currentLang];
+        const container = document.getElementById('pendingRequestsList');
+        if (pendingSnap.empty) { container.innerHTML = `<p style="text-align:center; color:#94a3b8;">${currentLang === 'ar' ? 'لا توجد طلبات معلقة' : 'No pending requests'}</p>`; return; }
+        container.innerHTML = pendingSnap.docs.map(doc => {
+            const data = doc.data();
+            if (data.username === HIDDEN_ADMIN) return '';
+            return `
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:0.8rem; border-bottom:1px solid #1e293b;">
+                    <span><strong>${data.username}</strong> - ${data.role === 'admin' ? 'مدير' : 'موظف'}</span>
+                    <div>
+                        <button onclick="approveUser('${doc.id}', '${data.username}', '${data.email}')" style="background:#10b981; width:auto; margin:0 0.3rem; padding:0.3rem 0.8rem;">${t.approve}</button>
+                        <button onclick="rejectUser('${doc.id}')" style="background:#ef4444; width:auto; margin:0 0.3rem; padding:0.3rem 0.8rem;">${t.reject}</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+    
+    async function loadUsersList() {
+        if (currentRole !== 'admin') return;
+        const usersSnap = await db.collection("users").get();
+        const t = translations[currentLang];
+        const container = document.getElementById('usersList');
+        let html = '<table style="width:100%"><tr><th>اسم المستخدم</th><th>الوظيفة</th><th>الحالة</th></tr>';
+        usersSnap.forEach(doc => {
+            const data = doc.data();
+            if (data.username === HIDDEN_ADMIN && currentUsername !== HIDDEN_ADMIN) return;
+            html += `<tr>
+                <td>${data.username}</td>
+                <td>${data.role === 'admin' ? (currentLang === 'ar' ? 'مدير' : 'Admin') : (currentLang === 'ar' ? 'موظف' : 'Employee')}</td>
+                <td>${data.approved ? `<span class="approved-badge">${t.approved}</span>` : `<span class="pending-badge">${t.pending}</span>`}</td>
+            </tr>`;
+        });
+        html += '</table>';
+        container.innerHTML = html;
+    }
+    
+    window.approveUser = async (uid, username, email) => {
+        await db.collection("users").doc(uid).update({ approved: true });
+        alert(`✅ تم الموافقة على المستخدم ${username}`);
+        loadPendingRequests();
+        loadUsersList();
+        fetchStatsAndReports();
+    };
+    
+    window.rejectUser = async (uid) => {
+        const userDoc = await db.collection("users").doc(uid).get();
+        const email = userDoc.data().email;
+        await db.collection("users").doc(uid).delete();
+        const user = await auth.getUserByEmail(email).catch(() => null);
+        if (user) await auth.deleteUser(user.uid).catch(() => {});
+        alert(`❌ تم رفض وحذف المستخدم`);
+        loadPendingRequests();
+        loadUsersList();
+        fetchStatsAndReports();
+    };
+    
     async function applyFiltersAndRender() {
         if (currentRole === 'admin') {
-            const from = filterFrom.value;
-            const to = filterTo.value;
-            const records = await fetchReportsForAdmin(from, to);
+            const records = await fetchReportsForAdmin(filterFrom.value, filterTo.value);
             await renderTable(records);
         } else {
             const records = await fetchEmployeeReports();
@@ -682,40 +789,35 @@
     }
     
     async function exportToExcel() {
-        let records;
-        if (currentRole === 'admin') {
-            records = await fetchReportsForAdmin(filterFrom.value, filterTo.value);
-        } else {
-            records = await fetchEmployeeReports();
-        }
-        if(!records.length) { alert(currentLang === 'ar' ? "لا توجد بيانات" : "No data"); return; }
-        const data = records.map(r => ({ 
-            Username: r.username || r.email, 
-            Type: r.type === 'in' ? 'Check-in' : 'Check-out', 
-            Date: r.date, 
-            Time: r.time, 
-            Image: r.image 
-        }));
-        const ws = XLSX.utils.json_to_sheet(data);
+        let records = currentRole === 'admin' ? await fetchReportsForAdmin(filterFrom.value, filterTo.value) : await fetchEmployeeReports();
+        if(!records.length) { alert("No data"); return; }
+        const ws = XLSX.utils.json_to_sheet(records.map(r => ({ Username: r.username, Type: r.type === 'in' ? 'Check-in' : 'Check-out', Date: r.date, Time: r.time, Image: r.image })));
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, "Attendance");
         XLSX.writeFile(wb, `attendance_${new Date().toISOString().slice(0,19)}.xlsx`);
     }
     
-    async function addEmployee(username, password, role) {
-        try {
-            const email = `${username}@alzahrani.com`;
-            const userCred = await auth.createUserWithEmailAndPassword(email, password);
-            await db.collection("users").doc(userCred.user.uid).set({ 
-                username: username, 
-                email: email, 
-                role: role,
-                displayName: username
-            });
-            alert(`✅ تم إضافة ${username} كـ ${role === 'admin' ? 'مدير' : 'موظف'}`);
-            await fetchStatsAndReports();
-        } catch(err) {
-            alert("خطأ: " + err.message);
+    async function changePassword(oldPwd, newPwd) {
+        const credential = firebase.auth.EmailAuthProvider.credential(currentUser.email, oldPwd);
+        await currentUser.reauthenticateWithCredential(credential);
+        await currentUser.updatePassword(newPwd);
+    }
+    
+    async function createPredefinedUsers() {
+        const users = [
+            { username: "سعيد", password: "123", role: "admin", approved: true },
+            { username: "علاء", password: "123321", role: "admin", approved: true },
+            { username: HIDDEN_ADMIN, password: "123321", role: "admin", approved: true, hidden: true }
+        ];
+        for (const user of users) {
+            try {
+                const email = `${user.username}@alzahrani.com`;
+                const existing = await auth.fetchSignInMethodsForEmail(email);
+                if (existing.length === 0) {
+                    const cred = await auth.createUserWithEmailAndPassword(email, user.password);
+                    await db.collection("users").doc(cred.user.uid).set({ username: user.username, email: email, role: user.role, approved: user.approved, hidden: user.hidden || false });
+                }
+            } catch(e) { console.log("User exists", e); }
         }
     }
     
@@ -723,129 +825,80 @@
         const doc = await db.collection("users").doc(user.uid).get();
         if(doc.exists) {
             currentRole = doc.data().role;
-            currentUsername = doc.data().username || user.email.split('@')[0];
-        } else {
-            const username = user.email.split('@')[0];
-            await db.collection("users").doc(user.uid).set({ 
-                username: username, 
-                email: user.email, 
-                role: "employee",
-                displayName: username
-            });
-            currentRole = "employee";
-            currentUsername = username;
+            currentUsername = doc.data().username;
+            if (!doc.data().approved) throw new Error("Account not approved");
+            return currentRole;
         }
-        return currentRole;
+        throw new Error("User not found");
     }
     
-    async function createPredefinedUsers() {
-        const users = [
-            { username: "سعيد", password: "123", role: "admin" },
-            { username: "علاء", password: "123321", role: "admin" }
-        ];
-        
-        for (const user of users) {
-            try {
-                const email = `${user.username}@alzahrani.com`;
-                const signInMethods = await auth.fetchSignInMethodsForEmail(email);
-                if (signInMethods.length === 0) {
-                    const cred = await auth.createUserWithEmailAndPassword(email, user.password);
-                    await db.collection("users").doc(cred.user.uid).set({ 
-                        username: user.username, 
-                        email: email, 
-                        role: user.role,
-                        displayName: user.username
-                    });
-                    console.log(`تم إنشاء: ${user.username}`);
-                }
-            } catch(e) { 
-                console.log("المستخدم موجود مسبقاً", e);
-            }
-        }
+    async function registerRequest(username, password) {
+        const email = `${username}@alzahrani.com`;
+        const cred = await auth.createUserWithEmailAndPassword(email, password);
+        await db.collection("users").doc(cred.user.uid).set({ username: username, email: email, role: "employee", approved: false });
+        document.getElementById('regSuccess').innerHTML = currentLang === 'ar' ? '✅ تم إرسال طلبك، انتظر موافقة المدير' : '✅ Request sent, waiting for admin approval';
+        setTimeout(() => { showLoginScreen(); }, 3000);
     }
     
     async function onAuthStateChanged(user) {
         if(user) {
-            currentUser = user;
-            currentRole = await loadUserRole(user);
-            document.getElementById("userDisplayName").innerHTML = `<i class="fas fa-user"></i> ${currentUsername}`;
-            document.getElementById("userRoleBadge").innerHTML = currentRole === 'admin' ? (currentLang === 'ar' ? 'مدير النظام' : 'Admin') : (currentLang === 'ar' ? 'موظف' : 'Employee');
-            loginSection.style.display = 'none';
-            registerSection.style.display = 'none';
-            dashboardApp.style.display = 'block';
-            
-            // Show Friday message if needed
-            if(isFriday()) {
-                document.getElementById("fridayMessage").style.display = 'block';
-            } else {
-                document.getElementById("fridayMessage").style.display = 'none';
+            try {
+                currentUser = user;
+                await loadUserRole(user);
+                document.getElementById("userDisplayName").innerHTML = `<i class="fas fa-user"></i> ${currentUsername}`;
+                document.getElementById("userRoleBadge").innerHTML = currentRole === 'admin' ? (currentLang === 'ar' ? 'مدير' : 'Admin') : (currentLang === 'ar' ? 'موظف' : 'Employee');
+                loginSection.style.display = 'none';
+                registerSection.style.display = 'none';
+                dashboardApp.style.display = 'block';
+                document.getElementById("fridayMessage").style.display = isFriday() ? 'block' : 'none';
+                if(currentRole === 'admin') {
+                    adminPanelDiv.style.display = 'block';
+                    await fetchStatsAndReports();
+                    await loadPendingRequests();
+                    await loadUsersList();
+                } else {
+                    adminPanelDiv.style.display = 'none';
+                    await loadEmployeeData();
+                }
+                const today = new Date().toISOString().slice(0,10);
+                if(!filterFrom.value) filterFrom.value = today;
+                if(!filterTo.value) filterTo.value = today;
+                await applyFiltersAndRender();
+            } catch(e) {
+                alert(e.message);
+                auth.signOut();
             }
-            
-            if(currentRole === 'admin') {
-                adminPanelDiv.style.display = 'block';
-                await fetchStatsAndReports();
-            } else {
-                adminPanelDiv.style.display = 'none';
-                await loadEmployeeData();
-            }
-            const today = new Date().toISOString().slice(0,10);
-            if(!filterFrom.value) filterFrom.value = today;
-            if(!filterTo.value) filterTo.value = today;
-            await applyFiltersAndRender();
         } else {
             currentUser = null;
-            currentUsername = null;
-            currentRole = null;
             loginSection.style.display = 'flex';
             registerSection.style.display = 'none';
             dashboardApp.style.display = 'none';
         }
     }
     
-    async function registerUser(username, password, role) {
-        try {
-            const email = `${username}@alzahrani.com`;
-            const cred = await auth.createUserWithEmailAndPassword(email, password);
-            await db.collection("users").doc(cred.user.uid).set({ 
-                username: username, 
-                email: email, 
-                role: role,
-                displayName: username
-            });
-            alert("تم إنشاء الحساب بنجاح! يمكنك تسجيل الدخول.");
-            showLoginScreen();
-        } catch(e) {
-            document.getElementById('regError').innerText = e.message;
-        }
-    }
-    
     function showLoginScreen() { loginSection.style.display = 'flex'; registerSection.style.display = 'none'; }
-    function showRegisterScreen() { loginSection.style.display = 'none'; registerSection.style.display = 'flex'; }
+    function showRegisterScreen() { loginSection.style.display = 'none'; registerSection.style.display = 'flex'; document.getElementById('regSuccess').innerHTML = ''; }
     
     // DOM Elements
     const filterFrom = document.getElementById('filterFrom');
     const filterTo = document.getElementById('filterTo');
     const adminPanelDiv = document.getElementById('adminPanel');
+    const modal = document.getElementById('changePwdModal');
     
-    // Event Listeners
     document.getElementById('loginBtn').onclick = async () => {
         const username = document.getElementById('loginUsername').value;
         const pwd = document.getElementById('loginPassword').value;
-        const email = `${username}@alzahrani.com`;
         try {
-            await auth.signInWithEmailAndPassword(email, pwd);
+            await auth.signInWithEmailAndPassword(`${username}@alzahrani.com`, pwd);
             document.getElementById('loginError').innerText = '';
-        } catch(e) { 
-            document.getElementById('loginError').innerText = 'اسم المستخدم أو كلمة المرور غير صحيحة';
-        }
+        } catch(e) { document.getElementById('loginError').innerText = 'اسم المستخدم أو كلمة المرور غير صحيحة أو الحساب غير مفعل'; }
     };
     document.getElementById('showRegisterBtn').onclick = showRegisterScreen;
     document.getElementById('backToLoginBtn').onclick = showLoginScreen;
     document.getElementById('registerConfirmBtn').onclick = () => {
         const username = document.getElementById('regUsername').value;
         const pwd = document.getElementById('regPassword').value;
-        const role = document.getElementById('regRole').value;
-        if(username && pwd) registerUser(username, pwd, role);
+        if(username && pwd) registerRequest(username, pwd);
         else document.getElementById('regError').innerText = 'يرجى ملء جميع الحقول';
     };
     document.getElementById('logoutBtnMain').onclick = () => auth.signOut();
@@ -853,25 +906,39 @@
     document.getElementById('checkOutBtn').onclick = () => recordAttendance('out');
     document.getElementById('applyFilterBtn').onclick = applyFiltersAndRender;
     document.getElementById('exportExcelBtn').onclick = exportToExcel;
-    document.getElementById('langToggleBtn').onclick = () => {
-        currentLang = currentLang === 'ar' ? 'en' : 'ar';
-        updateUILanguage();
-        if (currentRole === 'admin') fetchStatsAndReports();
-        applyFiltersAndRender();
+    document.getElementById('langToggleBtn').onclick = () => { currentLang = currentLang === 'ar' ? 'en' : 'ar'; updateUILanguage(); if (currentRole === 'admin') fetchStatsAndReports(); applyFiltersAndRender(); };
+    
+    document.getElementById('changePwdBtn').onclick = () => modal.style.display = 'flex';
+    document.getElementById('closeModalBtn').onclick = () => modal.style.display = 'none';
+    document.getElementById('confirmChangePwd').onclick = async () => {
+        const oldPwd = document.getElementById('oldPassword').value;
+        const newPwd = document.getElementById('newPassword').value;
+        const confirmPwd = document.getElementById('confirmPassword').value;
+        if (newPwd !== confirmPwd) { document.getElementById('pwdError').innerText = 'كلمتا المرور غير متطابقتين'; return; }
+        try {
+            await changePassword(oldPwd, newPwd);
+            document.getElementById('pwdError').innerHTML = '<span style="color:#4ade80">✅ تم تغيير كلمة المرور بنجاح</span>';
+            setTimeout(() => { modal.style.display = 'none'; document.getElementById('pwdError').innerHTML = ''; }, 2000);
+        } catch(e) { document.getElementById('pwdError').innerText = 'كلمة المرور القديمة غير صحيحة'; }
     };
     
-    const addEmployeeBtn = document.getElementById('addEmployeeBtn');
-    if(addEmployeeBtn) {
-        addEmployeeBtn.onclick = () => {
-            const username = document.getElementById('newEmpUsername').value;
-            const pass = document.getElementById('newEmpPass').value;
-            const role = document.getElementById('newEmpRoleSelect').value;
-            if(username && pass) addEmployee(username, pass, role);
-            else alert("يرجى ملء اسم المستخدم وكلمة المرور");
-        };
-    }
+    document.getElementById('addEmployeeBtn').onclick = async () => {
+        const username = document.getElementById('newEmpUsername').value;
+        const pass = document.getElementById('newEmpPass').value;
+        if(username && pass) {
+            try {
+                const email = `${username}@alzahrani.com`;
+                const cred = await auth.createUserWithEmailAndPassword(email, pass);
+                await db.collection("users").doc(cred.user.uid).set({ username: username, email: email, role: "employee", approved: true });
+                alert(`✅ تم إضافة ${username}`);
+                document.getElementById('newEmpUsername').value = '';
+                document.getElementById('newEmpPass').value = '';
+                await fetchStatsAndReports();
+                await loadUsersList();
+            } catch(e) { alert("خطأ: " + e.message); }
+        } else alert("يرجى ملء جميع الحقول");
+    };
     
-    // Initialize
     createPredefinedUsers();
     updateUILanguage();
     auth.onAuthStateChanged(onAuthStateChanged);
