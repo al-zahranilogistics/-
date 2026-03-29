@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>نظام الحضور والانصراف - الزهراني للوجستيات</title>
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- SheetJS -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Poppins', system-ui, sans-serif;
+        }
+
+        body {
+            background: #0a0c10;
+            color: #eef2ff;
+        }
+
+        body.english {
+            direction: ltr;
+            text-align: left;
+        }
+        body.english .container,
+        body.english .navbar,
+        body.english .login-card {
+            text-align: left;
+        }
+        body.english .section-title {
+            border-right: none;
+            border-left: 4px solid #3b82f6;
+            padding-right: 0;
+            padding-left: 0.8rem;
+        }
+
+        .login-container {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #0a0c10 0%, #0f172a 100%);
+            padding: 1rem;
+        }
+
+        .login-card {
+            background: rgba(17, 22, 31, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 2rem;
+            padding: 1.5rem;
+            width: 100%;
+            max-width: 450px;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+        }
+
+        .video-header {
+            width: 100%;
+            border-radius: 1.2rem;
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+            background: #000;
+        }
+
+        .video-header video {
+            width: 100%;
+            display: block;
+            height: 120px;
+            object-fit: cover;
+        }
+
+        .logo-badge {
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+
+        .logo-badge i {
+            font-size: 2.5rem;
+            color: #3b82f6;
+            background: #1e293b;
+            padding: 0.8rem;
+            border-radius: 1.5rem;
+        }
+
+        .input-group {
+            margin-bottom: 1rem;
+        }
+
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 0.8rem 1rem;
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 1rem;
+            color: white;
+            font-size: 0.95rem;
+            outline: none;
+        }
+
+        .input-group input:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 2px rgba(59,130,246,0.3);
+        }
+
+        button {
+            background: #3b82f6;
+            border: none;
+            padding: 0.75rem;
+            width: 100%;
+            border-radius: 1rem;
+            font-weight: bold;
+            font-size: 0.95rem;
+            color: white;
+            cursor: pointer;
+            margin-top: 0.5rem;
+        }
+
+        button:hover {
+            background: #2563eb;
+            transform: scale(0.98);
+        }
+
+        .error-text {
+            color: #f87171;
+            font-size: 0.8rem;
+            margin-top: 0.5rem;
+            text-align: center;
+        }
+
+        .dashboard {
+            display: none;
+        }
+
+        .navbar {
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(12px);
+            padding: 0.8rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+            border-bottom: 1px solid #1e293b;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo h2 {
+            font-size: 1.2rem;
+            background: linear-gradient(135deg, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .user-info {
+            display: flex;
+            gap: 0.8rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            background: #1e293b;
+            padding: 0.3rem 0.8rem;
+            border-radius: 2rem;
+            font-size: 0.75rem;
+        }
+
+        .lang-btn {
+            background: #4b5563;
+            width: auto;
+            padding: 0.4rem 1rem;
+            margin: 0;
+            font-size: 0.8rem;
+        }
+
+        .logout-btn {
+            background: #ef4444;
+            width: auto;
+            padding: 0.4rem 1rem;
+            margin: 0;
+            font-size: 0.8rem;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 1rem auto;
+            padding: 0 1rem;
+        }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .card {
+            background: #11161f;
+            border-radius: 1.2rem;
+            padding: 1rem;
+            border: 1px solid #1f2a3e;
+            text-align: center;
+        }
+
+        .card h3 {
+            font-size: 0.8rem;
+            color: #94a3b8;
+            margin-bottom: 0.5rem;
+        }
+
+        .card .value {
+            font-size: 1.8rem;
+            font-weight: bold;
+        }
+
+        .section-title {
+            font-size: 1.2rem;
+            margin: 1.5rem 0 1rem;
+            border-right: 4px solid #3b82f6;
+            padding-right: 0.8rem;
+        }
+
+        .form-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+            margin-bottom: 1.2rem;
+            background: #0f172a;
+            padding: 1rem;
+            border-radius: 1.2rem;
+            align-items: center;
+        }
+
+        .form-row input, .form-row button, .form-row select {
+            flex: 1 1 auto;
+            min-width: 120px;
+        }
+        
+        .camera-input {
+            background: #1e293b;
+            padding: 0.5rem;
+            border-radius: 1rem;
+            color: white;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #0f172a;
+            border-radius: 1rem;
+            overflow: hidden;
+            font-size: 0.8rem;
+        }
+
+        th, td {
+            padding: 0.6rem;
+            text-align: center;
+            border-bottom: 1px solid #1e293b;
+        }
+
+        th {
+            background: #1e293b;
+            color: #cbd5e1;
+        }
+
+        img.att-img {
+            width: 35px;
+            height: 35px;
+            object-fit: cover;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .filter-bar {
+            display: flex;
+            gap: 0.8rem;
+            flex-wrap: wrap;
+            margin-bottom: 1rem;
+        }
+
+        .filter-bar input, .filter-bar button {
+            flex: 1;
+            min-width: 100px;
+        }
+
+        .export-btn {
+            background: #10b981;
+        }
+
+        .att-msg {
+            background: #1e293b;
+            padding: 0.5rem;
+            border-radius: 1rem;
+            text-align: center;
+            margin-top: 0.5rem;
+            font-size: 0.8rem;
+        }
+
+        .closed-day {
+            background: #7f1a1a;
+            text-align: center;
+            padding: 0.5rem;
+            border-radius: 1rem;
+            margin-bottom: 1rem;
+            color: #fca5a5;
+        }
+
+        @media (max-width: 600px) {
+            .navbar {
+                flex-direction: column;
+                text-align: center;
+            }
+            .cards-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            th, td {
+                padding: 0.4rem;
+                font-size: 0.7rem;
+            }
+            .form-row {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Login Section -->
+<div id="loginSection" class="login-container">
+    <div class="login-card">
+        <div class="logo-badge">
+            <i class="fas fa-building"></i>
+        </div>
+        <div class="video-header">
+            <video autoplay muted loop playsinline>
+                <source src="https://videotourl.com/videos/1774779789874-936d4d66-2e77-4040-99d1-0781811fa154.mp4" type="video/mp4">
+            </video>
+        </div>
+        <h3 style="text-align:center; margin-bottom:1rem;" id="loginTitle">الزهراني للوجستيات</h3>
+        <div class="input-group">
+            <input type="text" id="loginUsername" placeholder="اسم المستخدم" autocomplete="username">
+        </div>
+        <div class="input-group">
+            <input type="password" id="loginPassword" placeholder="كلمة المرور">
+        </div>
+        <button id="loginBtn">تسجيل الدخول</button>
+        <div class="error-text" id="loginError"></div>
+        <div style="text-align:center; margin-top:0.8rem;">
+            <button id="showRegisterBtn" style="background:#2d3748;">إنشاء حساب جديد</button>
+        </div>
+    </div>
+</div>
+
+<!-- Register Section -->
+<div id="registerSection" class="login-container" style="display:none;">
+    <div class="login-card">
+        <h3 style="text-align:center;" id="registerTitle">إنشاء حساب جديد</h3>
+        <div class="input-group">
+            <input type="text" id="regUsername" placeholder="اسم المستخدم">
+        </div>
+        <div class="input-group">
+            <input type="password" id="regPassword" placeholder="كلمة المرور">
+        </div>
+        <div class="input-group">
+            <select id="regRole">
+                <option value="employee">موظف</option>
+                <option value="admin">مدير</option>
+            </select>
+        </div>
+        <button id="registerConfirmBtn">تسجيل</button>
+        <button id="backToLoginBtn" style="background:#4b5563;">عودة لتسجيل الدخول</button>
+        <div class="error-text" id="regError"></div>
+    </div>
+</div>
+
+<!-- Dashboard -->
+<div id="dashboardApp" class="dashboard">
+    <div class="navbar">
+        <div class="logo"><h2 id="systemName"><i class="fas fa-clock"></i> الزهراني للحضور</h2></div>
+        <div class="user-info">
+            <span id="userDisplayName" class="badge"></span>
+            <span id="userRoleBadge" class="badge"></span>
+            <button id="langToggleBtn" class="lang-btn"><i class="fas fa-language"></i> English</button>
+            <button id="logoutBtnMain" class="logout-btn"><i class="fas fa-sign-out-alt"></i> <span id="logoutText">خروج</span></button>
+        </div>
+    </div>
+    <div class="container">
+        <!-- Friday Closed Message -->
+        <div id="fridayMessage" class="closed-day" style="display:none;">
+            <i class="fas fa-calendar-times"></i> <span id="closedMsg">⚠️ النظام مغلق يوم الجمعة ⚠️</span>
+        </div>
+
+        <!-- Admin Panel -->
+        <div id="adminPanel" style="display:none;">
+            <div class="cards-grid" id="statsCards">
+                <div class="card"><h3 id="stat1Title">📅 عمليات اليوم</h3><div class="value" id="totalToday">0</div></div>
+                <div class="card"><h3 id="stat2Title">✅ حضور</h3><div class="value" id="checkinsToday">0</div></div>
+                <div class="card"><h3 id="stat3Title">🚪 انصراف</h3><div class="value" id="checkoutsToday">0</div></div>
+                <div class="card"><h3 id="stat4Title">👥 الموظفين</h3><div class="value" id="totalEmployees">0</div></div>
+            </div>
+            <div style="background:#11161f; border-radius:1.2rem; padding:1rem; margin-bottom:1.5rem;">
+                <canvas id="weeklyChart" style="max-height:250px; width:100%"></canvas>
+            </div>
+            <div class="section-title" id="addEmpTitle"><i class="fas fa-user-plus"></i> إضافة موظف جديد</div>
+            <div class="form-row">
+                <input type="text" id="newEmpUsername" placeholder="اسم المستخدم">
+                <input type="password" id="newEmpPass" placeholder="كلمة السر">
+                <select id="newEmpRoleSelect">
+                    <option value="employee">موظف</option>
+                    <option value="admin">مدير</option>
+                </select>
+                <button id="addEmployeeBtn"><i class="fas fa-plus"></i> <span id="addBtnText">إضافة</span></button>
+            </div>
+        </div>
+
+        <!-- Attendance Recording -->
+        <div class="section-title" id="attendanceTitle"><i class="fas fa-fingerprint"></i> تسجيل الحضور والانصراف</div>
+        <div class="form-row">
+            <input type="file" id="attendanceImage" accept="image/*" capture="environment" class="camera-input">
+            <button id="checkInBtn" style="background:#10b981;"><i class="fas fa-sign-in-alt"></i> <span id="checkInText">حضور</span></button>
+            <button id="checkOutBtn" style="background:#f59e0b;"><i class="fas fa-sign-out-alt"></i> <span id="checkOutText">انصراف</span></button>
+        </div>
+        <div id="attMsg" class="att-msg"></div>
+
+        <!-- Reports -->
+        <div class="section-title" id="reportsTitle"><i class="fas fa-chart-line"></i> التقارير</div>
+        <div class="filter-bar">
+            <input type="date" id="filterFrom">
+            <input type="date" id="filterTo">
+            <button id="applyFilterBtn"><i class="fas fa-filter"></i> <span id="filterText">فلترة</span></button>
+            <button id="exportExcelBtn" class="export-btn"><i class="fas fa-file-excel"></i> <span id="exportText">Excel</span></button>
+        </div>
+        <div style="overflow-x:auto;">
+            <table id="attTable">
+                <thead>
+                    <tr id="tableHeader">
+                        <th id="thUsername">اسم المستخدم</th>
+                        <th id="thType">النوع</th>
+                        <th id="thDate">التاريخ</th>
+                        <th id="thTime">الوقت</th>
+                        <th id="thImage">الصورة</th>
+                    </tr>
+                </thead>
+                <tbody id="attTableBody">
+                    <tr><td colspan="5">جاري التحميل...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Firebase Config
+    const firebaseConfig = {
+        apiKey: "AIzaSyAZVrBAdFkwUU2mGWf19ktA0kpxNk1sYkg",
+        authDomain: "al-zahranilogistics-d6919.firebaseapp.com",
+        projectId: "al-zahranilogistics-d6919"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    const IMGBB_API_KEY = "7765cd3f6a013930e8a9f5f91685d087";
+    let currentUser = null;
+    let currentUsername = null;
+    let currentRole = null;
+    let chartInstance = null;
+    let currentLang = 'ar';
+
+    const translations = {
+        ar: {
+            systemName: "الزهراني للحضور", logout: "خروج", checkIn: "حضور", checkOut: "انصراف",
+            filter: "فلترة", export: "Excel", addEmployee: "إضافة", addEmpTitle: "إضافة موظف جديد",
+            attendanceTitle: "تسجيل الحضور والانصراف", reportsTitle: "التقارير",
+            stat1: "📅 عمليات اليوم", stat2: "✅ حضور", stat3: "🚪 انصراف", stat4: "👥 الموظفين",
+            thUsername: "اسم المستخدم", thType: "النوع", thDate: "التاريخ", thTime: "الوقت", thImage: "الصورة",
+            loginTitle: "الزهراني للوجستيات", registerTitle: "إنشاء حساب جديد",
+            closedMsg: "⚠️ النظام مغلق يوم الجمعة ⚠️", successIn: "✅ تم تسجيل الحضور", successOut: "✅ تم تسجيل الانصراف"
+        },
+        en: {
+            systemName: "Al-Zahrani Attendance", logout: "Logout", checkIn: "Check In", checkOut: "Check Out",
+            filter: "Filter", export: "Excel", addEmployee: "Add", addEmpTitle: "Add New Employee",
+            attendanceTitle: "Record Attendance", reportsTitle: "Reports",
+            stat1: "📅 Today's Ops", stat2: "✅ Check In", stat3: "🚪 Check Out", stat4: "👥 Employees",
+            thUsername: "Username", thType: "Type", thDate: "Date", thTime: "Time", thImage: "Image",
+            loginTitle: "Al-Zahrani Logistics", registerTitle: "Create New Account",
+            closedMsg: "⚠️ System Closed on Friday ⚠️", successIn: "✅ Check-in recorded", successOut: "✅ Check-out recorded"
+        }
+    };
+
+    function updateUILanguage() {
+        const t = translations[currentLang];
+        document.getElementById("systemName").innerHTML = `<i class="fas fa-clock"></i> ${t.systemName}`;
+        document.getElementById("logoutText").innerText = t.logout;
+        document.getElementById("checkInText").innerText = t.checkIn;
+        document.getElementById("checkOutText").innerText = t.checkOut;
+        document.getElementById("filterText").innerText = t.filter;
+        document.getElementById("exportText").innerText = t.export;
+        document.getElementById("addBtnText").innerText = t.addEmployee;
+        document.getElementById("addEmpTitle").innerHTML = `<i class="fas fa-user-plus"></i> ${t.addEmpTitle}`;
+        document.getElementById("attendanceTitle").innerHTML = `<i class="fas fa-fingerprint"></i> ${t.attendanceTitle}`;
+        document.getElementById("reportsTitle").innerHTML = `<i class="fas fa-chart-line"></i> ${t.reportsTitle}`;
+        document.getElementById("stat1Title").innerHTML = t.stat1;
+        document.getElementById("stat2Title").innerHTML = t.stat2;
+        document.getElementById("stat3Title").innerHTML = t.stat3;
+        document.getElementById("stat4Title").innerHTML = t.stat4;
+        document.getElementById("thUsername").innerText = t.thUsername;
+        document.getElementById("thType").innerText = t.thType;
+        document.getElementById("thDate").innerText = t.thDate;
+        document.getElementById("thTime").innerText = t.thTime;
+        document.getElementById("thImage").innerText = t.thImage;
+        document.getElementById("loginTitle").innerText = t.loginTitle;
+        document.getElementById("registerTitle").innerText = t.registerTitle;
+        document.getElementById("closedMsg").innerText = t.closedMsg;
+        
+        if(currentLang === 'en') {
+            document.body.classList.add('english');
+            document.body.dir = 'ltr';
+        } else {
+            document.body.classList.remove('english');
+            document.body.dir = 'rtl';
+        }
+        document.getElementById("langToggleBtn").innerHTML = `<i class="fas fa-language"></i> ${currentLang === 'ar' ? 'English' : 'العربية'}`;
+    }
+
+    function isFriday() {
+        const today = new Date();
+        return today.getDay() === 5; // Friday is 5 in JS (Sunday=0, Monday=1, ..., Friday=5)
+    }
+
+    async function uploadImage(file) {
+        const formData = new FormData();
+        formData.append('image', file);
+        const res = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, { method: 'POST', body: formData });
+        const data = await res.json();
+        if (data.success) return data.data.url;
+        throw new Error("Upload failed");
+    }
+
+    async function recordAttendance(type) {
+        if (!currentUser) return;
+        
+        // Check if today is Friday
+        if (isFriday()) {
+            const msg = currentLang === 'ar' ? "❌ لا يمكن تسجيل الحضور أو الانصراف يوم الجمعة" : "❌ Cannot record attendance on Friday";
+            attMsg.innerHTML = msg;
+            setTimeout(() => { attMsg.innerHTML = ""; }, 3000);
+            return;
+        }
+        
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString(currentLang === 'ar' ? 'ar-EG' : 'en-US');
+        const dateStr = now.toISOString().slice(0,10);
+        const t = translations[currentLang];
+        
+        let msg = type === 'in' ? t.successIn : t.successOut;
+        
+        let imageUrl = "";
+        const fileInput = document.getElementById('attendanceImage');
+        const file = fileInput.files[0];
+        
+        if (file) {
+            try {
+                imageUrl = await uploadImage(file);
+            } catch(e) {
+                attMsg.innerHTML = "Image upload error";
+                return;
+            }
+        } else {
+            imageUrl = "https://via.placeholder.com/50?text=NoImg";
+        }
+        
+        await db.collection("attendance").add({
+            username: currentUsername,
+            email: currentUser.email,
+            type: type,
+            date: dateStr,
+            time: timeStr,
+            image: imageUrl,
+            timestamp: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        fileInput.value = '';
+        attMsg.innerHTML = msg;
+        setTimeout(() => { attMsg.innerHTML = ""; }, 3000);
+        
+        if (currentRole === 'admin') await fetchStatsAndReports();
+        else await loadEmployeeData();
+        await applyFiltersAndRender();
+    }
+
+    async function fetchReportsForAdmin(from, to) {
+        let q = db.collection("attendance").orderBy("timestamp", "desc");
+        if (from) q = q.where("date", ">=", from);
+        if (to) q = q.where("date", "<=", to);
+        const snap = await q.get();
+        return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    }
+    
+    async function fetchEmployeeReports() {
+        const snap = await db.collection("attendance").where("username", "==", currentUsername).orderBy("timestamp", "desc").get();
+        return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    }
+    
+    async function renderTable(records) {
+        if (!records.length) {
+            attTableBody.innerHTML = `<tr><td colspan="5">${currentLang === 'ar' ? 'لا توجد سجلات' : 'No records'}</td></tr>`;
+            return;
+        }
+        let html = '';
+        records.forEach(r => {
+            html += `<tr>
+                        <td>${r.username || r.email}</td>
+                        <td>${r.type === 'in' ? (currentLang === 'ar' ? 'حضور ✅' : 'Check-in ✅') : (currentLang === 'ar' ? 'انصراف 🚪' : 'Check-out 🚪')}</td>
+                        <td>${r.date}</td>
+                        <td>${r.time}</td>
+                        <td><img src="${r.image}" class="att-img" onclick="window.open('${r.image}','_blank')"></td>
+                    </tr>`;
+        });
+        attTableBody.innerHTML = html;
+    }
+    
+    async function fetchStatsAndReports() {
+        if (currentRole !== 'admin') return;
+        const today = new Date().toISOString().slice(0,10);
+        const todaySnap = await db.collection("attendance").where("date", "==", today).get();
+        const totalToday = todaySnap.size;
+        let ins = 0, outs = 0;
+        todaySnap.forEach(d => { if(d.data().type === 'in') ins++; else outs++; });
+        document.getElementById('totalToday').innerText = totalToday;
+        document.getElementById('checkinsToday').innerText = ins;
+        document.getElementById('checkoutsToday').innerText = outs;
+        
+        const usersSnap = await db.collection("users").get();
+        document.getElementById('totalEmployees').innerText = usersSnap.size;
+        
+        const last7 = [];
+        for(let i=6; i>=0; i--) {
+            let d = new Date(); d.setDate(d.getDate()-i);
+            last7.push(d.toISOString().slice(0,10));
+        }
+        const counts = [];
+        for(let day of last7) {
+            const snap = await db.collection("attendance").where("date", "==", day).get();
+            counts.push(snap.size);
+        }
+        if(chartInstance) chartInstance.destroy();
+        const ctx = document.getElementById('weeklyChart').getContext('2d');
+        chartInstance = new Chart(ctx, {
+            type: 'line',
+            data: { labels: last7, datasets: [{ label: currentLang === 'ar' ? 'عدد العمليات' : 'Operations', data: counts, borderColor: '#3b82f6', tension: 0.3 }] },
+            options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { labels: { color: '#cbd5e1' } } } }
+        });
+    }
+    
+    async function applyFiltersAndRender() {
+        if (currentRole === 'admin') {
+            const from = filterFrom.value;
+            const to = filterTo.value;
+            const records = await fetchReportsForAdmin(from, to);
+            await renderTable(records);
+        } else {
+            const records = await fetchEmployeeReports();
+            await renderTable(records);
+        }
+    }
+    
+    async function loadEmployeeData() {
+        const records = await fetchEmployeeReports();
+        await renderTable(records);
+    }
+    
+    async function exportToExcel() {
+        let records;
+        if (currentRole === 'admin') {
+            records = await fetchReportsForAdmin(filterFrom.value, filterTo.value);
+        } else {
+            records = await fetchEmployeeReports();
+        }
+        if(!records.length) { alert(currentLang === 'ar' ? "لا توجد بيانات" : "No data"); return; }
+        const data = records.map(r => ({ 
+            Username: r.username || r.email, 
+            Type: r.type === 'in' ? 'Check-in' : 'Check-out', 
+            Date: r.date, 
+            Time: r.time, 
+            Image: r.image 
+        }));
+        const ws = XLSX.utils.json_to_sheet(data);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Attendance");
+        XLSX.writeFile(wb, `attendance_${new Date().toISOString().slice(0,19)}.xlsx`);
+    }
+    
+    async function addEmployee(username, password, role) {
+        try {
+            const email = `${username}@alzahrani.com`;
+            const userCred = await auth.createUserWithEmailAndPassword(email, password);
+            await db.collection("users").doc(userCred.user.uid).set({ 
+                username: username, 
+                email: email, 
+                role: role,
+                displayName: username
+            });
+            alert(`✅ تم إضافة ${username} كـ ${role === 'admin' ? 'مدير' : 'موظف'}`);
+            await fetchStatsAndReports();
+        } catch(err) {
+            alert("خطأ: " + err.message);
+        }
+    }
+    
+    async function loadUserRole(user) {
+        const doc = await db.collection("users").doc(user.uid).get();
+        if(doc.exists) {
+            currentRole = doc.data().role;
+            currentUsername = doc.data().username || user.email.split('@')[0];
+        } else {
+            const username = user.email.split('@')[0];
+            await db.collection("users").doc(user.uid).set({ 
+                username: username, 
+                email: user.email, 
+                role: "employee",
+                displayName: username
+            });
+            currentRole = "employee";
+            currentUsername = username;
+        }
+        return currentRole;
+    }
+    
+    async function createPredefinedUsers() {
+        const users = [
+            { username: "سعيد", password: "123", role: "admin" },
+            { username: "علاء", password: "123321", role: "admin" }
+        ];
+        
+        for (const user of users) {
+            try {
+                const email = `${user.username}@alzahrani.com`;
+                const signInMethods = await auth.fetchSignInMethodsForEmail(email);
+                if (signInMethods.length === 0) {
+                    const cred = await auth.createUserWithEmailAndPassword(email, user.password);
+                    await db.collection("users").doc(cred.user.uid).set({ 
+                        username: user.username, 
+                        email: email, 
+                        role: user.role,
+                        displayName: user.username
+                    });
+                    console.log(`تم إنشاء: ${user.username}`);
+                }
+            } catch(e) { 
+                console.log("المستخدم موجود مسبقاً", e);
+            }
+        }
+    }
+    
+    async function onAuthStateChanged(user) {
+        if(user) {
+            currentUser = user;
+            currentRole = await loadUserRole(user);
+            document.getElementById("userDisplayName").innerHTML = `<i class="fas fa-user"></i> ${currentUsername}`;
+            document.getElementById("userRoleBadge").innerHTML = currentRole === 'admin' ? (currentLang === 'ar' ? 'مدير النظام' : 'Admin') : (currentLang === 'ar' ? 'موظف' : 'Employee');
+            loginSection.style.display = 'none';
+            registerSection.style.display = 'none';
+            dashboardApp.style.display = 'block';
+            
+            // Show Friday message if needed
+            if(isFriday()) {
+                document.getElementById("fridayMessage").style.display = 'block';
+            } else {
+                document.getElementById("fridayMessage").style.display = 'none';
+            }
+            
+            if(currentRole === 'admin') {
+                adminPanelDiv.style.display = 'block';
+                await fetchStatsAndReports();
+            } else {
+                adminPanelDiv.style.display = 'none';
+                await loadEmployeeData();
+            }
+            const today = new Date().toISOString().slice(0,10);
+            if(!filterFrom.value) filterFrom.value = today;
+            if(!filterTo.value) filterTo.value = today;
+            await applyFiltersAndRender();
+        } else {
+            currentUser = null;
+            currentUsername = null;
+            currentRole = null;
+            loginSection.style.display = 'flex';
+            registerSection.style.display = 'none';
+            dashboardApp.style.display = 'none';
+        }
+    }
+    
+    async function registerUser(username, password, role) {
+        try {
+            const email = `${username}@alzahrani.com`;
+            const cred = await auth.createUserWithEmailAndPassword(email, password);
+            await db.collection("users").doc(cred.user.uid).set({ 
+                username: username, 
+                email: email, 
+                role: role,
+                displayName: username
+            });
+            alert("تم إنشاء الحساب بنجاح! يمكنك تسجيل الدخول.");
+            showLoginScreen();
+        } catch(e) {
+            document.getElementById('regError').innerText = e.message;
+        }
+    }
+    
+    function showLoginScreen() { loginSection.style.display = 'flex'; registerSection.style.display = 'none'; }
+    function showRegisterScreen() { loginSection.style.display = 'none'; registerSection.style.display = 'flex'; }
+    
+    // DOM Elements
+    const filterFrom = document.getElementById('filterFrom');
+    const filterTo = document.getElementById('filterTo');
+    const adminPanelDiv = document.getElementById('adminPanel');
+    
+    // Event Listeners
+    document.getElementById('loginBtn').onclick = async () => {
+        const username = document.getElementById('loginUsername').value;
+        const pwd = document.getElementById('loginPassword').value;
+        const email = `${username}@alzahrani.com`;
+        try {
+            await auth.signInWithEmailAndPassword(email, pwd);
+            document.getElementById('loginError').innerText = '';
+        } catch(e) { 
+            document.getElementById('loginError').innerText = 'اسم المستخدم أو كلمة المرور غير صحيحة';
+        }
+    };
+    document.getElementById('showRegisterBtn').onclick = showRegisterScreen;
+    document.getElementById('backToLoginBtn').onclick = showLoginScreen;
+    document.getElementById('registerConfirmBtn').onclick = () => {
+        const username = document.getElementById('regUsername').value;
+        const pwd = document.getElementById('regPassword').value;
+        const role = document.getElementById('regRole').value;
+        if(username && pwd) registerUser(username, pwd, role);
+        else document.getElementById('regError').innerText = 'يرجى ملء جميع الحقول';
+    };
+    document.getElementById('logoutBtnMain').onclick = () => auth.signOut();
+    document.getElementById('checkInBtn').onclick = () => recordAttendance('in');
+    document.getElementById('checkOutBtn').onclick = () => recordAttendance('out');
+    document.getElementById('applyFilterBtn').onclick = applyFiltersAndRender;
+    document.getElementById('exportExcelBtn').onclick = exportToExcel;
+    document.getElementById('langToggleBtn').onclick = () => {
+        currentLang = currentLang === 'ar' ? 'en' : 'ar';
+        updateUILanguage();
+        if (currentRole === 'admin') fetchStatsAndReports();
+        applyFiltersAndRender();
+    };
+    
+    const addEmployeeBtn = document.getElementById('addEmployeeBtn');
+    if(addEmployeeBtn) {
+        addEmployeeBtn.onclick = () => {
+            const username = document.getElementById('newEmpUsername').value;
+            const pass = document.getElementById('newEmpPass').value;
+            const role = document.getElementById('newEmpRoleSelect').value;
+            if(username && pass) addEmployee(username, pass, role);
+            else alert("يرجى ملء اسم المستخدم وكلمة المرور");
+        };
+    }
+    
+    // Initialize
+    createPredefinedUsers();
+    updateUILanguage();
+    auth.onAuthStateChanged(onAuthStateChanged);
+</script>
+</body>
+</html>
