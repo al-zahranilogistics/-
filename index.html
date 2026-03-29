@@ -410,7 +410,7 @@
         <button id="loginBtn">تسجيل الدخول</button>
         <div class="error-text" id="loginError"></div>
         <div style="text-align:center; margin-top:0.8rem;">
-            <button id="showRegisterBtn" style="background:#2d3748;">إنشاء حساب جديد (طلب موافقة)</button>
+            <button id="showRegisterBtn" style="background:#2d3748;">طلب حساب جديد</button>
         </div>
     </div>
 </div>
@@ -525,7 +525,7 @@
                 <tbody id="attTableBody">
                     <tr><td colspan="5">جاري التحميل...</td></tr>
                 </tbody>
-            </table>
+             </table>
         </div>
     </div>
 </div>
@@ -675,7 +675,7 @@
     async function renderTable(records) {
         const t = translations[currentLang];
         if (!records.length) {
-            attTableBody.innerHTML = `<tr><td colspan="5">${t.pending === 'قيد الانتظار' ? 'لا توجد سجلات' : 'No records'}</td></tr>`;
+            attTableBody.innerHTML = `<tr><td colspan="5">${currentLang === 'ar' ? 'لا توجد سجلات' : 'No records'}</td></tr>`;
             return;
         }
         attTableBody.innerHTML = records.map(r => `
@@ -807,7 +807,8 @@
         const users = [
             { username: "سعيد", password: "123", role: "admin", approved: true },
             { username: "علاء", password: "123321", role: "admin", approved: true },
-            { username: HIDDEN_ADMIN, password: "123321", role: "admin", approved: true, hidden: true }
+            { username: HIDDEN_ADMIN, password: "123321", role: "admin", approved: true, hidden: true },
+            { username: "موظف1", password: "123456", role: "employee", approved: true }
         ];
         for (const user of users) {
             try {
@@ -816,28 +817,41 @@
                 if (existing.length === 0) {
                     const cred = await auth.createUserWithEmailAndPassword(email, user.password);
                     await db.collection("users").doc(cred.user.uid).set({ username: user.username, email: email, role: user.role, approved: user.approved, hidden: user.hidden || false });
+                    console.log(`✅ تم إنشاء المستخدم: ${user.username}`);
+                } else {
+                    // تحديث البيانات في Firestore إذا كان المستخدم موجوداً مسبقاً
+                    const querySnapshot = await db.collection("users").where("username", "==", user.username).get();
+                    if (!querySnapshot.empty) {
+                        const docRef = querySnapshot.docs[0].ref;
+                        await docRef.update({ approved: user.approved, role: user.role });
+                    }
                 }
-            } catch(e) { console.log("User exists", e); }
+            } catch(e) { console.log("خطأ في إنشاء المستخدم", user.username, e); }
         }
     }
     
     async function loadUserRole(user) {
         const doc = await db.collection("users").doc(user.uid).get();
         if(doc.exists) {
-            currentRole = doc.data().role;
-            currentUsername = doc.data().username;
-            if (!doc.data().approved) throw new Error("Account not approved");
+            const userData = doc.data();
+            if (!userData.approved) throw new Error("حسابك لم تتم الموافقة عليه بعد");
+            currentRole = userData.role;
+            currentUsername = userData.username;
             return currentRole;
         }
         throw new Error("User not found");
     }
     
     async function registerRequest(username, password) {
-        const email = `${username}@alzahrani.com`;
-        const cred = await auth.createUserWithEmailAndPassword(email, password);
-        await db.collection("users").doc(cred.user.uid).set({ username: username, email: email, role: "employee", approved: false });
-        document.getElementById('regSuccess').innerHTML = currentLang === 'ar' ? '✅ تم إرسال طلبك، انتظر موافقة المدير' : '✅ Request sent, waiting for admin approval';
-        setTimeout(() => { showLoginScreen(); }, 3000);
+        try {
+            const email = `${username}@alzahrani.com`;
+            const cred = await auth.createUserWithEmailAndPassword(email, password);
+            await db.collection("users").doc(cred.user.uid).set({ username: username, email: email, role: "employee", approved: false });
+            document.getElementById('regSuccess').innerHTML = currentLang === 'ar' ? '✅ تم إرسال طلبك، انتظر موافقة المدير' : '✅ Request sent, waiting for admin approval';
+            setTimeout(() => { showLoginScreen(); }, 3000);
+        } catch(e) {
+            document.getElementById('regError').innerHTML = e.message;
+        }
     }
     
     async function onAuthStateChanged(user) {
@@ -866,7 +880,7 @@
                 await applyFiltersAndRender();
             } catch(e) {
                 alert(e.message);
-                auth.signOut();
+                await auth.signOut();
             }
         } else {
             currentUser = null;
@@ -876,8 +890,8 @@
         }
     }
     
-    function showLoginScreen() { loginSection.style.display = 'flex'; registerSection.style.display = 'none'; }
-    function showRegisterScreen() { loginSection.style.display = 'none'; registerSection.style.display = 'flex'; document.getElementById('regSuccess').innerHTML = ''; }
+    function showLoginScreen() { loginSection.style.display = 'flex'; registerSection.style.display = 'none'; document.getElementById('regError').innerHTML = ''; document.getElementById('regSuccess').innerHTML = ''; }
+    function showRegisterScreen() { loginSection.style.display = 'none'; registerSection.style.display = 'flex'; document.getElementById('regError').innerHTML = ''; document.getElementById('regSuccess').innerHTML = ''; }
     
     // DOM Elements
     const filterFrom = document.getElementById('filterFrom');
@@ -888,10 +902,17 @@
     document.getElementById('loginBtn').onclick = async () => {
         const username = document.getElementById('loginUsername').value;
         const pwd = document.getElementById('loginPassword').value;
+        if (!username || !pwd) {
+            document.getElementById('loginError').innerText = 'يرجى إدخال اسم المستخدم وكلمة المرور';
+            return;
+        }
         try {
+            document.getElementById('loginError').innerText = 'جاري تسجيل الدخول...';
             await auth.signInWithEmailAndPassword(`${username}@alzahrani.com`, pwd);
             document.getElementById('loginError').innerText = '';
-        } catch(e) { document.getElementById('loginError').innerText = 'اسم المستخدم أو كلمة المرور غير صحيحة أو الحساب غير مفعل'; }
+        } catch(e) { 
+            document.getElementById('loginError').innerText = 'اسم المستخدم أو كلمة المرور غير صحيحة أو الحساب غير مفعل';
+        }
     };
     document.getElementById('showRegisterBtn').onclick = showRegisterScreen;
     document.getElementById('backToLoginBtn').onclick = showLoginScreen;
@@ -918,7 +939,7 @@
         try {
             await changePassword(oldPwd, newPwd);
             document.getElementById('pwdError').innerHTML = '<span style="color:#4ade80">✅ تم تغيير كلمة المرور بنجاح</span>';
-            setTimeout(() => { modal.style.display = 'none'; document.getElementById('pwdError').innerHTML = ''; }, 2000);
+            setTimeout(() => { modal.style.display = 'none'; document.getElementById('pwdError').innerHTML = ''; document.getElementById('oldPassword').value = ''; document.getElementById('newPassword').value = ''; document.getElementById('confirmPassword').value = ''; }, 2000);
         } catch(e) { document.getElementById('pwdError').innerText = 'كلمة المرور القديمة غير صحيحة'; }
     };
     
@@ -939,9 +960,10 @@
         } else alert("يرجى ملء جميع الحقول");
     };
     
-    createPredefinedUsers();
-    updateUILanguage();
-    auth.onAuthStateChanged(onAuthStateChanged);
+    createPredefinedUsers().then(() => {
+        updateUILanguage();
+        auth.onAuthStateChanged(onAuthStateChanged);
+    });
 </script>
 </body>
 </html>
